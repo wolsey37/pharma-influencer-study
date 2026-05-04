@@ -87,15 +87,8 @@ influencer-study/
 ├── 정산요약.md                     💰 Week 4 — 정산 요약 + 통합 Skill
 │
 ├── event-template/                 Week 3 이벤트 폼 템플릿 (form.html, admin.html, Apps Script)
-├── sample-data/                    어드민 다운로드 형식 합성 데이터 (어드민 권한 없을 때 폴백)
-│   ├── plans.csv                   29건 공구 일정
-│   ├── sales-900205.csv            단일 공구 매출
-│   ├── sales-hourly-900205.csv     시간대별
-│   └── settlements.csv             정산 10건
 ├── skills/
 │   └── 내어드민갱신.md             통합 Skill (매주 명령 1번이면 모든 메뉴 갱신)
-├── safety/
-│   └── 약사법-광고규제-체크리스트.md
 │
 └── my-admin/                       👤 수강생 결과물 (Week 1에 Claude가 자동 생성)
     ├── curriculum.html             📚 4주 과정 개요
@@ -159,7 +152,7 @@ claude
 - 노트북 (macOS 또는 Windows)
 - [Claude Code](https://claude.ai/claude-code) — Anthropic 계정 + 결제 수단
 - Chrome 브라우저 + [Browser MCP 확장](https://chromewebstore.google.com/)
-- 친한스토어 어드민 접근 가능 계정 (또는 `sample-data/` 폴백)
+- 친한스토어 어드민 접근 가능 계정
 
 ### 선택
 - Cloudflare Pages 계정 — 이벤트 폼을 인스타 링크로 공유하려면
@@ -185,8 +178,7 @@ Week 1 일정 카드 색깔 매핑에 사용되는 공구 단계 7종:
 
 ## 🛡 안전·법규
 
-분석 결과·캡처를 SNS에 공유 시 약사법·의료광고 규정 준수.
-→ [`safety/약사법-광고규제-체크리스트.md`](./safety/약사법-광고규제-체크리스트.md)
+분석 결과·캡처를 SNS에 공유 시 약사법·의료광고 규정 준수가 필요합니다.
 
 Week 4 마지막 5분 안전 운영 5계명:
 1. 개인정보 마스킹 (정산 데이터의 약사 본명/계좌)
@@ -200,7 +192,6 @@ Week 4 마지막 5분 안전 운영 5계명:
 ## 📚 강의 진행 가이드 (강사용)
 
 - 각 주차 시작 10분은 수강생 본인이 친한스토어 어드민에 직접 접속하게 안내
-- 어드민 권한 없는 수강생은 `sample-data/` 폴백
 - 모든 실습은 수강생이 **직접 한국어로 명령** (강사가 받아쓰지 말 것)
 - 마지막 5~10분 다음 주 메뉴 미리보기로 동기 부여
 
