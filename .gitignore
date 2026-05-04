@@ -1,0 +1,11 @@
+# 학습자 결과물 (Week 1에 Claude가 자동 생성)
+my-admin/
+
+# macOS
+.DS_Store
+
+# Playwright/Browser MCP cache
+.playwright-mcp/
+
+# Backup
+*.bak

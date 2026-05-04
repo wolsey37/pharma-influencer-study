@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>이벤트 당첨자 관리</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --brand-primary: #FF6B35;
+      --brand-secondary: #FF8C42;
+      --brand-dark: #E84E1B;
+      --brand-soft: #FFF4ED;
+      --brand-softer: #FFFAF6;
+      --text-primary: #1A1A1A;
+      --text-secondary: #4A4A4A;
+      --text-tertiary: #9A9A9A;
+      --border-light: #EEE6DE;
+      --border-input: #E2D9D0;
+      --error: #E03131;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #FFF0E6;
+      background-image:
+        radial-gradient(ellipse at 20% 0%, rgba(255,140,66,0.18) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 100%, rgba(255,107,53,0.12) 0%, transparent 60%);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container { max-width: 1200px; margin: 0 auto; padding: 28px 16px 64px; }
+
+    /* 로그인 화면 */
+    .login-card { max-width: 360px; margin: 80px auto; background: white; border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow-md); }
+    .login-card h1 { font-size: 20px; margin: 0 0 18px; text-align: center; }
+    .login-card input { width: 100%; padding: 12px 14px; border: 1.5px solid var(--border-input); border-radius: 10px; font-size: 14px; font-family: inherit; margin-bottom: 10px; }
+    .login-card input:focus { outline: none; border-color: var(--brand-primary); }
+    .login-card .err { color: var(--error); font-size: 12.5px; min-height: 18px; margin: 4px 0 8px; }
+    .login-card button { width: 100%; padding: 13px; border: none; border-radius: 10px; background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary)); color: white; font-weight: 700; font-size: 14.5px; cursor: pointer; }
+
+    /* 헤더 / 통계 / 툴바 */
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .topbar h1 { font-size: 22px; margin: 0; font-weight: 800; }
+    .topbar .gp-label { font-size: 13px; color: var(--text-tertiary); margin-top: 4px; }
+    .logout-btn { background: white; border: 1px solid var(--border-light); border-radius: 8px; padding: 8px 14px; font-size: 13px; cursor: pointer; color: var(--text-secondary); }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .stat-card { background: white; padding: 16px 18px; border-radius: 12px; box-shadow: var(--shadow-sm); }
+    .stat-card .label { font-size: 12.5px; color: var(--text-tertiary); margin-bottom: 4px; }
+    .stat-card .value { font-size: 22px; font-weight: 700; color: var(--brand-dark); }
+
+    .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+    .toolbar .search { flex: 1; min-width: 200px; padding: 10px 14px; border: 1.5px solid var(--border-input); border-radius: 10px; font-size: 14px; font-family: inherit; }
+    .toolbar .search:focus { outline: none; border-color: var(--brand-primary); }
+    .toolbar select { padding: 10px 12px; border: 1.5px solid var(--border-input); border-radius: 10px; font-size: 13.5px; font-family: inherit; background: white; }
+    .toolbar button { padding: 10px 14px; border: 1px solid var(--border-light); background: white; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .toolbar .danger { color: var(--error); border-color: var(--error); }
+    .toolbar .primary { background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary)); color: white; border: none; }
+
+    table { width: 100%; background: white; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-sm); border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid var(--border-light); }
+    th { background: var(--brand-softer); font-weight: 600; font-size: 12.5px; color: var(--text-secondary); }
+    tr:last-child td { border-bottom: none; }
+    .row-action { color: var(--error); cursor: pointer; font-size: 12px; background: none; border: none; padding: 4px 8px; border-radius: 6px; }
+    .row-action:hover { background: rgba(224,49,49,0.08); }
+
+    /* 토스트 */
+    .toast {
+      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(120%); opacity: 0;
+      background: #1A1A1A; color: white; padding: 12px 22px; border-radius: 100px;
+      font-size: 13.5px; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+      z-index: 1000; pointer-events: none; white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; pointer-events: auto; }
+    .toast.success { background: linear-gradient(135deg, #2BA84A 0%, #1F8836 100%); }
+    .toast.error   { background: linear-gradient(135deg, #E03131 0%, #C92A2A 100%); }
+  </style>
+</head>
+<body>
+  <!-- 로그인 -->
+  <div id="login-view" class="container" style="display:none;">
+    <form id="login-form" class="login-card">
+      <h1>관리자 로그인</h1>
+      <input type="text" id="login-id" placeholder="아이디" autocomplete="username" />
+      <input type="password" id="login-pw" placeholder="비밀번호" autocomplete="current-password" />
+      <div class="err" id="login-err"></div>
+      <button type="submit">로그인</button>
+    </form>
+  </div>
+
+  <!-- 어드민 -->
+  <div id="admin-view" class="container" style="display:none;">
+    <div class="topbar">
+      <div>
+        <h1>이벤트 당첨자 관리</h1>
+        <div class="gp-label" id="gp-label"></div>
+      </div>
+      <button class="logout-btn" id="logout-btn">로그아웃</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat-card"><div class="label">전체 응답</div><div class="value" id="stat-total">—</div></div>
+      <div class="stat-card"><div class="label">현재 필터 결과</div><div class="value" id="stat-filtered">—</div></div>
+      <div class="stat-card"><div class="label">최근 제출</div><div class="value" id="stat-latest">—</div></div>
+    </div>
+
+    <div class="toolbar">
+      <input type="text" id="search-input" class="search" placeholder="수령인·인스타·주소·주문번호·공구ID로 검색" />
+      <button id="refresh-btn">새로고침</button>
+      <button id="excel-btn">엑셀</button>
+      <button id="csv-btn">CSV</button>
+      <button id="clear-btn" class="danger">전체 삭제</button>
+    </div>
+
+    <table id="result-table">
+      <thead>
+        <tr>
+          <th>제출번호</th>
+          <th>제출일시</th>
+          <th>공구ID</th>
+          <th>제품명</th>
+          <th>인스타</th>
+          <th>수령인</th>
+          <th>배송주소</th>
+          <th>전화번호</th>
+          <th>주문번호</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="result-body">
+        <tr><td colspan="10" style="text-align:center; padding:32px; color:var(--text-tertiary);">데이터 없음</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>
+    // ============================================================
+    // 설정 — 강사가 사전 배포한 통합 Apps Script URL
+    // ============================================================
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/REPLACE_ME/exec';
+    const ADMIN_ID = 'admin';
+    const ADMIN_PW = '1234';
+    const SESSION_KEY = 'event_form_admin_session_v1';
+
+    // URL 의 ?gp=공구ID 파라미터 → 해당 공구만 필터
+    const params = new URLSearchParams(location.search);
+    const GP_FILTER = params.get('gp') || '';
+
+    let cachedSubs = [];
+    let _toastTimer = null;
+    function showToast(msg, type = '') {
+      const t = document.getElementById('toast');
+      if (_toastTimer) clearTimeout(_toastTimer);
+      t.className = 'toast show' + (type ? ' ' + type : '');
+      t.textContent = msg;
+      _toastTimer = setTimeout(() => { t.className = 'toast'; _toastTimer = null; }, 2400);
+    }
+
+    // DOM refs
+    const loginView = document.getElementById('login-view');
+    const adminView = document.getElementById('admin-view');
+    const loginForm = document.getElementById('login-form');
+    const loginErr  = document.getElementById('login-err');
+    const searchInput = document.getElementById('search-input');
+    const tbody = document.getElementById('result-body');
+
+    // ?login 파라미터 → 세션 강제 초기화
+    if (location.search.includes('login')) {
+      localStorage.removeItem(SESSION_KEY);
+      history.replaceState(null, '', location.pathname);
+    }
+
+    // 자동 로그인
+    if (localStorage.getItem(SESSION_KEY) === 'ok') showAdmin();
+    else loginView.style.display = 'block';
+
+    // 로그인
+    loginForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('login-id').value;
+      const pw = document.getElementById('login-pw').value;
+      if (id === ADMIN_ID && pw === ADMIN_PW) {
+        localStorage.setItem(SESSION_KEY, 'ok');
+        loginErr.textContent = '';
+        showAdmin();
+      } else {
+        loginErr.textContent = '아이디 또는 비밀번호가 올바르지 않습니다.';
+      }
+    });
+
+    // 로그아웃
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      localStorage.removeItem(SESSION_KEY);
+      location.reload();
+    });
+
+    function showAdmin() {
+      loginView.style.display = 'none';
+      adminView.style.display = 'block';
+      // GP 필터 라벨
+      const lbl = document.getElementById('gp-label');
+      lbl.textContent = GP_FILTER ? `현재 공구: ${GP_FILTER}` : '전체 공구 통합 보기';
+      loadAndRender();
+    }
+
+    // API
+    async function fetchSubs() {
+      const url = GP_FILTER ? `${APPS_SCRIPT_URL}?gp=${encodeURIComponent(GP_FILTER)}` : APPS_SCRIPT_URL;
+      const res = await fetch(url);
+      const result = await res.json();
+      if (!result.success) throw new Error(result.error);
+      return result.data;
+    }
+    async function apiPost(body) {
+      const res = await fetch(APPS_SCRIPT_URL, { method: 'POST', body: JSON.stringify(body) });
+      const result = await res.json();
+      if (!result.success) throw new Error(result.error);
+      return result;
+    }
+
+    async function loadAndRender() {
+      tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:32px;color:var(--text-tertiary);">불러오는 중...</td></tr>';
+      try {
+        cachedSubs = await fetchSubs();
+        renderTable();
+        return true;
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:32px;color:var(--error);">불러오기 실패: ${err.message}</td></tr>`;
+        showToast('불러오기 실패', 'error');
+        return false;
+      }
+    }
+
+    document.getElementById('refresh-btn').addEventListener('click', async () => {
+      const ok = await loadAndRender();
+      if (ok) showToast('새로고침 했어요', 'success');
+    });
+
+    function getFiltered() {
+      const q = searchInput.value.trim().toLowerCase();
+      if (!q) return cachedSubs;
+      return cachedSubs.filter(r => {
+        return [r.recipient, r.instagram, r.address, r.orderNumber, r.gpId, r.product, r.phone]
+          .some(v => String(v || '').toLowerCase().includes(q));
+      });
+    }
+
+    function renderTable() {
+      const filtered = getFiltered();
+      document.getElementById('stat-total').textContent = cachedSubs.length;
+      document.getElementById('stat-filtered').textContent = filtered.length;
+      document.getElementById('stat-latest').textContent = cachedSubs.length
+        ? new Date(cachedSubs[cachedSubs.length - 1].submittedAt).toLocaleDateString('ko-KR')
+        : '—';
+
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:32px;color:var(--text-tertiary);">결과 없음</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtered.map(r => `
+        <tr>
+          <td>${r.id}</td>
+          <td>${new Date(r.submittedAt).toLocaleString('ko-KR')}</td>
+          <td>${r.gpId || '-'}</td>
+          <td>${escapeHtml(r.product)}</td>
+          <td>@${escapeHtml(r.instagram)}</td>
+          <td>${escapeHtml(r.recipient)}</td>
+          <td>${escapeHtml(r.address)}</td>
+          <td>${escapeHtml(r.phone)}</td>
+          <td>${escapeHtml(r.orderNumber)}</td>
+          <td><button class="row-action" data-id="${r.id}">삭제</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    searchInput.addEventListener('input', renderTable);
+
+    // 개별 삭제
+    tbody.addEventListener('click', async e => {
+      const btn = e.target.closest('.row-action');
+      if (!btn) return;
+      if (!confirm('정말 삭제할까요?')) return;
+      const id = btn.dataset.id;
+      btn.disabled = true; btn.textContent = '삭제 중...';
+      try {
+        await apiPost({ action: 'delete', id });
+        cachedSubs = cachedSubs.filter(x => x.id !== id);
+        renderTable();
+        showToast('삭제했어요', 'success');
+      } catch (err) {
+        btn.disabled = false; btn.textContent = '삭제';
+        showToast('삭제 실패: ' + err.message, 'error');
+      }
+    });
+
+    // 전체 삭제 (현재 필터 적용 — GP_FILTER 가 있으면 그 공구만)
+    document.getElementById('clear-btn').addEventListener('click', async () => {
+      const target = GP_FILTER ? `공구 ${GP_FILTER} 의 응답 전체` : '모든 응답';
+      if (!confirm(`${target}를 삭제할까요? 되돌릴 수 없습니다.`)) return;
+      try {
+        await apiPost({ action: 'clearAll', gpId: GP_FILTER || undefined });
+        cachedSubs = GP_FILTER ? cachedSubs.filter(r => r.gpId !== GP_FILTER) : [];
+        renderTable();
+        showToast('전체 삭제 완료', 'success');
+      } catch (err) {
+        showToast('삭제 실패: ' + err.message, 'error');
+      }
+    });
+
+    // 엑셀
+    document.getElementById('excel-btn').addEventListener('click', () => {
+      const filtered = getFiltered();
+      const headers = ['제출번호','제출일시','공구ID','제품명','인스타그램','수령인','배송주소','전화번호','주문번호'];
+      const aoa = [headers, ...filtered.map(r => [r.id, new Date(r.submittedAt).toLocaleString('ko-KR'), r.gpId, r.product, '@' + r.instagram, r.recipient, r.address, r.phone, r.orderNumber])];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '당첨자 명단');
+      const today = new Date().toISOString().slice(0,10);
+      const fname = `친한약사_이벤트당첨자${GP_FILTER ? '_' + GP_FILTER : ''}_${today}.xlsx`;
+      XLSX.writeFile(wb, fname);
+    });
+
+    // CSV
+    document.getElementById('csv-btn').addEventListener('click', () => {
+      const filtered = getFiltered();
+      const headers = ['제출번호','제출일시','공구ID','제품명','인스타그램','수령인','배송주소','전화번호','주문번호'];
+      const rows = [headers, ...filtered.map(r => [r.id, new Date(r.submittedAt).toLocaleString('ko-KR'), r.gpId, r.product, '@' + r.instagram, r.recipient, r.address, r.phone, r.orderNumber])];
+      const csv = '﻿' + rows.map(row => row.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const today = new Date().toISOString().slice(0,10);
+      const a = document.createElement('a');
+      a.href = url; a.download = `친한약사_이벤트당첨자${GP_FILTER ? '_' + GP_FILTER : ''}_${today}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
